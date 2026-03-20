@@ -72,13 +72,35 @@
 
 ## 快速上手
 
-### 安装
+### 方式一：直接下载使用（推荐）
 
-1. 解压 `番茄钟-portable.zip`
-2. 双击文件夹里的 `番茄钟.exe` 运行
-3. 如果 Windows 弹出安全提示，点击「更多信息」→「仍要运行」
+前往本项目的 [Releases](../../releases) 页面，下载最新版本：
 
-> 本应用免安装、不写注册表、不开机自启，数据保存在本地。
+- **绿色版（ZIP）**：下载 `.zip` 文件，解压后双击 `极简番茄钟.exe` 即可运行，免安装
+- **安装版（EXE）**：下载 `Setup.exe` 文件，双击运行安装向导，按提示完成安装
+
+> 如果 Windows 弹出安全提示，点击「更多信息」→「仍要运行」即可。
+> 本应用不写注册表、不开机自启，数据保存在本地 `%APPDATA%\pomodoro-timer\config.json`。
+
+### 方式二：从源码本地运行
+
+需要先安装 [Node.js](https://nodejs.org/)（建议 v18+）。
+
+```bash
+# 克隆仓库
+git clone https://github.com/<你的用户名>/番茄钟桌面应用-gemini.git
+cd 番茄钟桌面应用-gemini
+
+# 安装依赖
+npm install
+
+# 启动开发模式
+npm run dev
+
+# 或者打包成可执行文件
+npm run build
+# 打包产物在 release-builds/ 目录下
+```
 
 ### 基本流程
 
