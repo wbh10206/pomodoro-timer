@@ -14,14 +14,14 @@ export const IPC_CHANNELS = {
   SYNC_STATE: 'sync:state',
   SYNC_STATE_UPDATE: 'sync:state-update',
 
-  // 番茄钟控制
+  // 番茄钟控制（渲染进程 → 主进程命令）
   TIMER_START: 'timer:start',
   TIMER_PAUSE: 'timer:pause',
+  TIMER_RESUME: 'timer:resume',
   TIMER_RESET: 'timer:reset',
   TIMER_INTERRUPT: 'timer:interrupt',
   TIMER_CONFIRM_TRANSITION: 'timer:confirm-transition',
-  TIMER_TICK: 'timer:tick',
-  TIMER_STATE_CHANGED: 'timer:state-changed',
+  TIMER_GET_STATE: 'timer:get-state',
 
   // 数据持久化
   STORE_GET: 'store:get',

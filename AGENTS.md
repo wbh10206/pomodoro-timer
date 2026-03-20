@@ -40,11 +40,11 @@
 
 
 
-吸附隐藏: 位于屏幕右上角。支持“QQ式自动隐藏”：鼠标移开隐藏为细条/消失，鼠标移入弹出。
+吸附隐藏: 位于屏幕右上角。支持"QQ式自动隐藏"：鼠标移开隐藏为细条/消失，鼠标移入弹出。
 
 
 
-模式切换: 支持“隐藏模式”与“常驻模式”切换。
+模式切换: 支持"隐藏模式"与"常驻模式"切换。
 
 
 
@@ -80,7 +80,7 @@
 
 
 
-自定义: 用户可修改工作/休息时长，设置循环次数 N 后触发“长休息”。
+自定义: 用户可修改工作/休息时长，设置循环次数 N 后触发"长休息"。
 
 
 
@@ -88,13 +88,13 @@
 
 
 
-累计统计: 界面顶部显示“总番茄数”，即历史上所有任务完成的番茄总和。
+累计统计: 界面顶部显示"总番茄数"，即历史上所有任务完成的番茄总和。
 
 
 
 3.4 异常处理 (Interruption \& Note)
 
-打断功能: 小窗口提供“打断”按钮。点击后计时暂停，记录一次 interruption\_count。处理完紧急事后恢复计时。
+打断功能: 小窗口提供"打断"按钮。点击后计时暂停，记录一次 interruption\_count。处理完紧急事后恢复计时。
 
 
 
@@ -124,7 +124,9 @@
 
 ### Phase 3: 编写待办列表管理（CRUD + 排序）-- ✅ 已完成
 
-### Phase 4: 细化小窗口吸附隐藏效果及 UI 美化 -- 待优化
+### Phase 4: 细化小窗口吸附隐藏效果及 UI 美化 -- ✅ 已完成
+
+### Phase 5: 计时器引擎迁移至主进程 -- ✅ 已完成
 
 ### 打包发布 -- ✅ 已完成 (portable exe)
 
@@ -147,12 +149,13 @@ electron/                      # Electron 主进程 (CJS 输出)
 ├── main.ts                    # 入口：创建双窗口、加载页面
 ├── preload.ts                 # 安全桥接 API → window.electronAPI
 ├── store.ts                   # electron-store 本地持久化
+├── timerEngine.ts             # 🆕 主进程计时器引擎 (Node.js setInterval，不受 Chromium 后台节流)
 ├── ipc/
 │   ├── channels.ts            # IPC 频道名称常量
-│   └── handlers.ts            # IPC 处理器 (窗口控制/状态同步/通知)
+│   └── handlers.ts            # IPC 处理器 (窗口控制/计时器命令/状态同步/通知)
 └── windows/
     ├── mainWindow.ts           # 主窗口 (无边框、透明、毛玻璃)
-    └── miniWindow.ts           # 小窗口 (置顶、QQ 式吸附隐藏动画)
+    └── miniWindow.ts           # 小窗口 (置顶、可拖拽、QQ 式吸附隐藏)
 
 src/                           # 渲染进程 (React)
 ├── main.tsx                   # 主窗口 React 入口
@@ -163,12 +166,12 @@ src/                           # 渲染进程 (React)
 │   ├── memo.ts                # Memo 接口
 │   └── ipc.ts                 # window.electronAPI 类型声明
 ├── stores/                    # Zustand 状态管理
-│   ├── timerStore.ts          # 番茄钟引擎 (idle→work→break→long-break 状态机)
+│   ├── timerStore.ts          # 番茄钟状态 (发 IPC 命令给主进程，接收广播)
 │   ├── taskStore.ts           # 任务 CRUD + 番茄计数 + 打断记录
 │   ├── memoStore.ts           # 活动备忘
 │   └── settingsStore.ts       # 用户配置
 ├── hooks/
-│   ├── useTimer.ts            # setInterval 倒计时生命周期管理
+│   ├── useTimer.ts            # [已废弃] 计时已迁移至主进程
 │   └── useIPC.ts              # IPC 状态同步 + 数据初始加载
 ├── components/
 │   ├── ui/                    # Button, Input, Card, GlassPanel
@@ -184,7 +187,7 @@ src/                           # 渲染进程 (React)
 │   │   ├── MemoPanel.tsx      # 右栏：活动备忘
 │   │   └── SettingsModal.tsx  # 设置弹窗
 │   └── mini-window/           # 小窗口页面
-│       ├── MiniLayout.tsx     # 鼠标事件 + 双击呼出主窗口
+│       ├── MiniLayout.tsx     # 拖拽 + 双击呼出主窗口
 │       ├── MiniTimer.tsx      # 迷你计时器显示
 │       └── MiniControls.tsx   # 打断/暂停/继续按钮
 ├── utils/
@@ -210,6 +213,7 @@ mini.html                      # 小窗口 HTML 入口
 - Windows 开发模式下 `cache_util_win.cc` 缓存权限警告是 Chromium 层面的日志，不影响功能
 - postcss 配置使用 `.mjs` 扩展名 (`postcss.config.mjs`)
 - 双窗口状态同步通过 IPC 广播 + Zustand 实现：渲染进程 → `sendStateUpdate` → 主进程 → 广播到所有窗口 → `onStateSync` 回调更新 Store
+- **计时器架构（v2）**: 计时引擎已迁移至主进程 `electron/timerEngine.ts`，使用 Node.js `setInterval`（不受 Chromium 后台页面节流），渲染进程只发命令和接收状态广播
 
 10\. 已修复的 Bug 记录
 
@@ -221,10 +225,14 @@ mini.html                      # 小窗口 HTML 入口
 - **番茄计数时机**: 一个完整番茄 = 工作 + 休息都完成。`incrementPomodoro` 从工作结束确认时移到休息结束确认时
 - **confirmTransition 重复触发**: 双窗口各显示确认按钮可能被点两次。修复：加 `status !== 'waiting-confirm'` 守卫
 - **主窗口关闭即销毁**: 关闭主窗口后无法从小窗口唤回。修复：关闭时隐藏而非销毁 (`e.preventDefault() + hide()`)，通过 `before-quit` 区分关闭与退出
+- **计时器约1分钟后自动停止（v1）**: IPC 状态同步回环——主进程将 timer 状态广播回发送者自身，`loadFromSync` 覆盖当前状态导致 `useEffect` 反复销毁/重建 `setInterval`，最终 interval 丢失。修复：`handlers.ts` 中 `SYNC_STATE_UPDATE` 处理器通过 `event.sender.id` 过滤，不回传给发送者
+- **主窗口隐藏后计时变慢/停止（v2）**: Chromium 对隐藏页面的 `setInterval` 节流（后台 Tab 节能策略）。**根本修复**：将整个计时引擎从渲染进程迁移到主进程 `electron/timerEngine.ts`，Node.js `setInterval` 不受节流影响，渲染进程只发命令（start/pause/...）和接收广播
+- **双击小窗口导致窗口变大**: `frame: false` 窗口上 `-webkit-app-region: drag` 区域双击会触发 Electron 内置的最大化行为。修复：窗口设 `maximizable: false`；拖拽区域限制在顶部标题栏；双击改用 `mousedown` + 300ms 间隔手动检测，不使用 `onDoubleClick`（`MiniLayout.tsx`）
+- **小窗口内容渲染偏移**: 高频 `setPosition()` 做逐帧动画导致 `frame: false` 窗口渲染区域累积漂移。修复：去掉所有 `setInterval` 逐帧动画，改为 `setBounds()` 一次性瞬移，同时重设宽高强制渲染区域重置（`miniWindow.ts:moveTo()`）
+- **小窗口隐藏后 hover 弹出闪烁**: 渲染进程的 `onMouseLeave` 绕过冷却期直接调用 `snapHide()`，与主进程轮询冲突形成 show/hide 死循环。修复：`triggerMiniShow()` / `triggerMiniHide()` 改为空函数，隐藏/弹出完全由主进程鼠标位置轮询控制；弹出后 500ms 冷却期内不检测离开；鼠标在窗口右侧到屏幕边缘的区域均视为"在窗口内"（`miniWindow.ts`）
 
 11\. 数据存储位置
 
 - electron-store 数据文件: `%APPDATA%\pomodoro-timer\config.json`
 - 清空数据: 删除该文件后重启应用即恢复默认值
 - 打包产物: `release/番茄钟.exe` (portable 免安装，约 76MB)
-

@@ -2,6 +2,10 @@ import { app, ipcMain, Notification } from 'electron'
 import { IPC_CHANNELS } from './channels'
 import { showMainWindow, getMainWindow, setAppQuitting } from '../windows/mainWindow'
 import { getMiniWindow, setMiniWindowMode, triggerMiniHide, triggerMiniShow } from '../windows/miniWindow'
+import {
+  timerStart, timerPause, timerResume, timerReset,
+  timerInterrupt, timerConfirmTransition, getTimerState,
+} from '../timerEngine'
 import store from '../store'
 
 /**
@@ -10,7 +14,6 @@ import store from '../store'
 export function registerIPCHandlers() {
   // ===== 窗口控制 =====
 
-  // 小窗口唤出主窗口
   ipcMain.on(IPC_CHANNELS.WINDOW_OPEN_MAIN, () => {
     showMainWindow()
   })
@@ -39,14 +42,46 @@ export function registerIPCHandlers() {
     triggerMiniHide()
   })
 
-  // ===== 双窗口状态同步 =====
-  ipcMain.on(IPC_CHANNELS.SYNC_STATE_UPDATE, (_event, state: unknown) => {
+  // ===== 番茄钟控制（主进程引擎）=====
+
+  ipcMain.on(IPC_CHANNELS.TIMER_START, (_event, taskId?: string) => {
+    timerStart(taskId)
+  })
+
+  ipcMain.on(IPC_CHANNELS.TIMER_PAUSE, () => {
+    timerPause()
+  })
+
+  ipcMain.on(IPC_CHANNELS.TIMER_RESUME, () => {
+    timerResume()
+  })
+
+  ipcMain.on(IPC_CHANNELS.TIMER_RESET, () => {
+    timerReset()
+  })
+
+  ipcMain.on(IPC_CHANNELS.TIMER_INTERRUPT, () => {
+    timerInterrupt()
+  })
+
+  ipcMain.on(IPC_CHANNELS.TIMER_CONFIRM_TRANSITION, () => {
+    timerConfirmTransition()
+  })
+
+  // 渲染进程请求当前计时器状态（初始加载时）
+  ipcMain.handle(IPC_CHANNELS.TIMER_GET_STATE, () => {
+    return getTimerState()
+  })
+
+  // ===== 双窗口状态同步（非 timer 的数据：tasks, memos, settings）=====
+  ipcMain.on(IPC_CHANNELS.SYNC_STATE_UPDATE, (event, state: unknown) => {
     const mainWin = getMainWindow()
     const miniWin = getMiniWindow()
-    if (mainWin && !mainWin.isDestroyed()) {
+    const senderId = event.sender.id
+    if (mainWin && !mainWin.isDestroyed() && mainWin.webContents.id !== senderId) {
       mainWin.webContents.send(IPC_CHANNELS.SYNC_STATE, state)
     }
-    if (miniWin && !miniWin.isDestroyed()) {
+    if (miniWin && !miniWin.isDestroyed() && miniWin.webContents.id !== senderId) {
       miniWin.webContents.send(IPC_CHANNELS.SYNC_STATE, state)
     }
   })

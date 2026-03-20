@@ -4,7 +4,6 @@ import { StatsBar } from './StatsBar'
 import { PomodoroPanel } from './PomodoroPanel'
 import { MemoPanel } from './MemoPanel'
 import { SettingsModal } from './SettingsModal'
-import { useTimer } from '@/hooks/useTimer'
 import { useIPC, useInitData } from '@/hooks/useIPC'
 import { useTaskStore } from '@/stores/taskStore'
 import { Button } from '@/components/ui/Button'
@@ -17,7 +16,6 @@ export function MainLayout() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [quitDialogOpen, setQuitDialogOpen] = useState(false)
 
-  useTimer()
   useIPC()
   useInitData()
 

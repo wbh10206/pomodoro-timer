@@ -15,7 +15,7 @@ interface SyncMessage {
 
 /**
  * IPC 状态同步 Hook
- * 监听其他窗口的状态更新并同步到本地 Store
+ * 监听主进程广播的状态更新并同步到本地 Store
  */
 export function useIPC() {
   useEffect(() => {
@@ -46,12 +46,14 @@ export function useIPC() {
 
 /**
  * 初始化数据加载 Hook
- * 从 electron-store 加载持久化数据
+ * 从 electron-store 加载持久化数据 + 从主进程加载计时器状态
  */
 export function useInitData() {
   useEffect(() => {
     useSettingsStore.getState().loadFromStore()
     useTaskStore.getState().loadFromStore()
     useMemoStore.getState().loadFromStore()
+    // 从主进程引擎加载当前计时器状态
+    useTimerStore.getState().loadInitialState()
   }, [])
 }

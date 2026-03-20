@@ -1,31 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { useTimerStore } from '@/stores/timerStore'
-
 /**
- * 番茄钟倒计时 Hook
- * 只应在主窗口使用！小窗口通过 IPC 同步获取状态。
+ * [已废弃] 计时器 Hook
+ * 计时器引擎已迁移至主进程 (electron/timerEngine.ts)，
+ * 渲染进程不再运行 setInterval。
+ * 保留此文件防止残留引用报错。
  */
 export function useTimer() {
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const status = useTimerStore((s) => s.state.status)
-  const tick = useTimerStore((s) => s.tick)
-
-  useEffect(() => {
-    if (status === 'running') {
-      intervalRef.current = setInterval(() => {
-        tick()
-      }, 1000)
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
-      }
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-      }
-    }
-  }, [status, tick])
+  // no-op: 计时逻辑已在主进程中运行
 }
